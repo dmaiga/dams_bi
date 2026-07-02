@@ -1,0 +1,362 @@
+# Architecture Technique – DAMS BI
+
+## Flux Financier End-to-End
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    VENTE TERRAIN (DAMS PROD)                    │
+│                                                                  │
+│  Agent terrain vend → Vente.pk créée                            │
+│  ├─ agent_id, superviseur_id, produit_id, fournisseur_id       │
+│  ├─ quantite, prix_achat_unitaire, prix_vente_unitaire         │
+│  ├─ date_vente                                                  │
+│  └─ Mode paiement (comptant/crédit)                             │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+┌─────────────────────────────────────────────────────────────────┐
+│                  RECOUVREMENT AGENT → SUPERVISEUR                │
+│                                                                  │
+│  Recouvrement.pk créée                                          │
+│  ├─ agent_id, superviseur_id, montant_recouvre                 │
+│  ├─ date_recouvrement                                           │
+│  └─ bonus_accorde (si applicable)                               │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+┌─────────────────────────────────────────────────────────────────┐
+│                  REMISE SUPERVISEUR → ROT                        │
+│                                                                  │
+│  RecouvrementSuperviseur.pk créée                               │
+│  ├─ superviseur_id, rot_id, montant                             │
+│  ├─ date_recouvrement                                           │
+│  └─ [ROT détient le cash]                                       │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+               ┌──────────────┴──────────────┐
+               ↓                             ↓
+        ┌────────────────┐        ┌──────────────────┐
+        │  DÉPENSES ROT  │        │ VERSEMENT BANQUE │
+        │                │        │                  │
+        │ Depense.pk     │        │ VersementBancaire│
+        │ ├─ categorie   │        │ ├─ montant_vente │
+        │ ├─ montant     │        │ ├─ date          │
+        │ └─ date        │        │ └─ rot_id        │
+        └────────────────┘        └──────────────────┘
+               ↓                             ↓
+        ┌────────────────┐        ┌──────────────────┐
+        │  CASH DÉPENSÉ  │        │   SOLDE BANQUE   │
+        └────────────────┘        └──────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│                  SALAIRES & INCENTIVES (FLUX PAIE)               │
+│                                                                  │
+│  Salaire.pk créée mensuellement                                 │
+│  ├─ Agent Terrain : base + (kg_vendus × 25 FCFA)                │
+│  ├─ Agent Gros   : cartons_vendus × 250 FCFA (ou paliers)       │
+│  ├─ Superviseur  : base + dotation + bonus(kg_palier)           │
+│  └─ [Versé par ROT ou direct bancaire]                          │
+└─────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────┐
+│                     RENTABILITÉ NETTE (CALCUL)                   │
+│                                                                  │
+│  ∑(CA) − ∑(coût_achat) − ∑(salaires) − ∑(dépenses) = RÉSULTAT   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Architecture Data (Schéma en Étoile)
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                      FACTS (CENTRE)                             │
+│                                                                 │
+│  fct_ventes                                                     │
+│  ├─ vente_id (pk)                                               │
+│  ├─ agent_id (fk)      ──→ dim_agent                            │
+│  ├─ superviseur_id (fk)──→ dim_superviseur                      │
+│  ├─ produit_id (fk)    ──→ dim_produit                          │
+│  ├─ fournisseur_id (fk)──→ dim_fournisseur                      │
+│  ├─ date_id (fk)       ──→ dim_temps                            │
+│  ├─ quantite                                                    │
+│  ├─ prix_achat_unitaire                                         │
+│  ├─ prix_vente_unitaire                                         │
+│  ├─ marge_unitaire (prix_vente - prix_achat)                    │
+│  ├─ total_vente (quantite × prix_vente)                         │
+│  └─ total_cout_achat (quantite × prix_achat)                    │
+│                                                                 │
+│  fct_salaires                                                   │
+│  ├─ salaire_id (pk)                                             │
+│  ├─ agent_id (fk)      ──→ dim_agent                            │
+│  ├─ superviseur_id (fk)──→ dim_superviseur                      │
+│  ├─ date_id (fk)       ──→ dim_temps                            │
+│  ├─ salaire_base                                                │
+│  ├─ incentive                                                   │
+│  └─ salaire_total                                               │
+│                                                                 │
+│  fct_depenses                                                   │
+│  ├─ depense_id (pk)                                             │
+│  ├─ rot_id (fk)        ──→ dim_agent (type=rot)                 │
+│  ├─ date_id (fk)       ──→ dim_temps                            │
+│  ├─ categorie                                                   │
+│  └─ montant                                                     │
+│                                                                 │
+│  fct_stocks                                                     │
+│  ├─ stock_id (pk)                                               │
+│  ├─ produit_id (fk)    ──→ dim_produit                          │
+│  ├─ fournisseur_id (fk)──→ dim_fournisseur                      │
+│  ├─ date_id (fk)       ──→ dim_temps                            │
+│  ├─ quantite_restante                                           │
+│  ├─ valeur_stock (quantite × prix_achat_moyen)                  │
+│  └─ jours_en_stock                                              │
+│                                                                 │
+│  fct_paiements_fournisseur                                      │
+│  ├─ paiement_id (pk)                                            │
+│  ├─ fournisseur_id (fk)──→ dim_fournisseur                      │
+│  ├─ lot_id (fk)        ──→ dim_produit (indirect)               │
+│  ├─ date_id (fk)       ──→ dim_temps                            │
+│  └─ montant                                                     │
+└────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────────┐
+│                 DIMENSIONS (CHAMPS CONTEXTE)                    │
+│                                                                 │
+│  dim_agent                                                      │
+│  ├─ agent_id (pk)                                               │
+│  ├─ nom_complet                                                 │
+│  ├─ type_agent (terrain, gros, superviseur, rot, etc.)          │
+│  ├─ superviseur_id (fk to dim_agent if applicable)              │
+│  ├─ est_actif                                                   │
+│  └─ date_debut, date_fin                                        │
+│                                                                 │
+│  dim_superviseur                                                │
+│  ├─ superviseur_id (pk)                                         │
+│  ├─ nom_complet                                                 │
+│  └─ est_actif                                                   │
+│                                                                 │
+│  dim_produit                                                    │
+│  ├─ produit_id (pk)                                             │
+│  ├─ nom                                                         │
+│  ├─ categorie                                                   │
+│  ├─ fournisseur_id (fk)                                         │
+│  └─ poids_unitaire_kg (pour conversion conditionné/vrac)        │
+│                                                                 │
+│  dim_fournisseur                                                │
+│  ├─ fournisseur_id (pk)                                         │
+│  ├─ nom                                                         │
+│  └─ est_actif                                                   │
+│                                                                 │
+│  dim_temps                                                      │
+│  ├─ date_id (pk, format: YYYYMMDD)                              │
+│  ├─ date                                                        │
+│  ├─ jour_semaine                                                │
+│  ├─ semaine                                                     │
+│  ├─ mois                                                        │
+│  └─ annee                                                       │
+└────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Data Lineage (Source → Target)
+
+```
+┌─────────────────────┐
+│  DAMS Production    │
+│  (Django + PG)      │
+│  ├─ core.Vente      │
+│  ├─ core.Salaire    │
+│  ├─ core.Depense    │
+│  ├─ core.LotEntrepot│
+│  ├─ core.Agent      │
+│  └─ core.Fournisseur│
+└──────────┬──────────┘
+           │
+           │ Extract (PG dump ou SELECT)
+           ↓
+┌─────────────────────┐
+│  Staging Layer      │
+│  (dbt staging/)     │
+│  ├─ stg_ventes      │
+│  ├─ stg_salaires    │
+│  ├─ stg_depenses    │
+│  ├─ stg_lots        │
+│  ├─ stg_agents      │
+│  └─ stg_fournisseurs│
+└──────────┬──────────┘
+           │
+           │ Transform (dbt models/)
+           ↓
+┌─────────────────────┐
+│  Dimension Tables   │
+│  (dbt marts/)       │
+│  ├─ dim_agent       │
+│  ├─ dim_superviseur │
+│  ├─ dim_produit     │
+│  ├─ dim_fournisseur │
+│  └─ dim_temps       │
+└────────────────────┘
+           ↓
+┌──────────────────────────────────────────┐
+│  Fact Tables (dbt marts/)                │
+│  ├─ fct_ventes (core facts)              │
+│  ├─ fct_salaires                         │
+│  ├─ fct_depenses                         │
+│  ├─ fct_stocks                           │
+│  └─ fct_paiements_fournisseur            │
+└──────────┬───────────────────────────────┘
+           │
+           │ Materialized Views
+           ↓
+┌──────────────────────────────────────────┐
+│  Aggregates pour Dashboards              │
+│  ├─ vw_rentabilite_globale              │
+│  ├─ vw_rentabilite_produit              │
+│  ├─ vw_performance_superviseur          │
+│  ├─ vw_performance_agent                │
+│  └─ vw_analyse_stock                    │
+└──────────┬───────────────────────────────┘
+           │
+           │ Connect
+           ↓
+┌──────────────────────────────────────────┐
+│  Metabase Dashboards                     │
+│  ├─ Dashboard 1 : Santé globale         │
+│  ├─ Dashboard 2 : Rentabilité produit   │
+│  ├─ Dashboard 3 : Performance superviseur│
+│  ├─ Dashboard 4 : Performance agent     │
+│  └─ Dashboard 5 : Stock & Fournisseur   │
+└──────────────────────────────────────────┘
+           │
+           │ Export
+           ↓
+┌──────────────────────────────────────────┐
+│  Rapports PDF/Excel mensuels            │
+└──────────────────────────────────────────┘
+```
+
+---
+
+## Stack Technique Détaillé
+
+| Composant | Technologie | Version | Coût |
+|-----------|-------------|---------|------|
+| **Base transactionnelle** | PostgreSQL | 13+ | 0€ (LWS) |
+| **Data Warehouse** | PostgreSQL (schéma `bi_`) | 13+ | 0€ |
+| **ETL / Transformation** | dbt Core | 1.5+ | 0€ |
+| **Orchestration** | cron + dbt | - | 0€ |
+| **BI / Dashboards** | Metabase | 46+ | 0€ |
+| **IDE dbt** | dbt Cloud (free tier) ou VS Code | - | 0€ |
+| **Docs / Lineage** | dbt docs + dbt Cloud | - | 0€ |
+
+---
+
+## Processus ETL (dbt Run)
+
+**Exécution** : Chaque nuit à 23h00 Mali
+
+```bash
+# Dans le projet dbt local ou VM
+dbt run --profiles-dir ~/.dbt --select bi_
+
+# Temps estimé
+# ├─ Staging (extract DAMS) : 2-3 min
+# ├─ Dimensions : 3-5 min
+# ├─ Facts : 5-10 min
+# ├─ Aggregates / Views : 2-3 min
+# └─ TOTAL : ~15-30 min
+```
+
+**Erreurs** :
+- Alerter (email) si dbt run échoue
+- Rollback sur schéma `bi_` (pas d'impact DAMS)
+
+---
+
+## Infrastructure Déploiement
+
+```
+┌──────────────────────┐
+│   Machine Locale     │
+│   (Mahamane PC)      │
+│                      │
+│  ├─ dbt project      │
+│  ├─ ~/.dbt/          │
+│  ├─ Git repo         │
+│  └─ Python 3.10+     │
+└──────────┬───────────┘
+           │
+           │ Git Push
+           ↓
+┌──────────────────────┐
+│  GitHub Repo         │
+│  (private)           │
+│                      │
+│  ├─ dbt/             │
+│  ├─ docs/            │
+│  ├─ scripts/         │
+│  └─ README.md        │
+└──────────┬───────────┘
+           │
+           │ Deploy (cron sur VM)
+           ↓
+┌──────────────────────┐
+│  VM Production       │
+│  (Cheap VPS ou      │
+│   serveur local)     │
+│                      │
+│  ├─ dbt-prod/        │
+│  ├─ Cron job        │
+│  │  23:00 → dbt run │
+│  └─ Logs            │
+└──────────┬───────────┘
+           │ PostgreSQL cible
+           ↓
+┌──────────────────────┐
+│  PostgreSQL (LWS)    │
+│  ├─ Schema public    │
+│  │  (DAMS prod)      │
+│  └─ Schema bi_       │
+│     (Analytique)     │
+└──────────┬───────────┘
+           │
+           │ JDBC / SQL
+           ↓
+┌──────────────────────┐
+│  Metabase Docker     │
+│  (sur même VM)       │
+│                      │
+│  ├─ Port 3000        │
+│  └─ Dashboards       │
+└──────────────────────┘
+```
+
+---
+
+## Calendrier MVP
+
+| Semaine | Tâche | Livrables |
+|---------|-------|-----------|
+| **S1 (Juillet)** | Modeling dbt | dbt project structuré, staging + dims |
+| **S2** | Fact tables | fct_ventes, fct_salaires, fct_depenses, fct_stocks |
+| **S3** | Dashboards Metabase | 5 dashboards version 1 |
+| **S4** | Validation + Exports | Tests dbt, rapports Excel, go-live |
+| **Août+** | Maintenance | Refresh nuit stable, bug fixes, améliorations |
+
+---
+
+## Maintenance & Support
+
+**Responsabilités** :
+- **Mahamane** : dbt code, transformations, logique métier, documentation
+- **Superviseurs** : validation outputs, questions métier
+
+**Monitoring** :
+- Logs dbt : vérifier exit code chaque nuit
+- Alerte email si erreur
+- Dashboard "Qualité données" optionnel
+
+**Scalabilité** :
+- S1 : 50M lignes ventes
+- S2 2026 : passer à refresh hourly ?
+- 2027 : Snowflake si besoin
