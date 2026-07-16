@@ -230,6 +230,47 @@ dbt run --profiles-dir ~/.dbt --select bi_
 
 ---
 
+## ADR-007 : Conformité Twelve-Factor App
+
+**Date** : Juillet 2026
+**Status** : ✅ ACCEPTÉE
+**Décideur** : Mahamane (Data Architect)
+
+### Problème
+Le code (`dbt/`, futurs scripts) n'existe pas encore (Sprint 1). Avant de l'écrire, fixer les règles de conception pour que le futur pipeline (dbt + Metabase + PostgreSQL) reste portable, sans état caché et sans secret en dur — plutôt que de les découvrir après coup. Grille de référence : [Twelve-Factor App](https://12factor.net).
+
+Certains facteurs ne s'appliquent pas tels quels à un pipeline batch mono-opérateur à coût 0€ (pas de scaling horizontal, pas de vrai "process web" côté dbt) : le tableau ci-dessous documente ce qui s'applique, ce qui est adapté, et ce qui est explicitement hors scope MVP plutôt que de forcer une conformité artificielle.
+
+### Décision — mapping par facteur
+
+| # | Facteur | Application DAMS BI | Statut |
+|---|---------|---------------------|--------|
+| I | **Codebase** | Un seul repo Git (celui-ci), un seul déploiement (VM prod). Pas de multi-repo. | ✅ Déjà en place |
+| II | **Dependencies** | Dépendances dbt déclarées explicitement : version de `dbt-core` figée dans `dbt_project.yml` (`require-dbt-version`), packages externes dans `packages.yml`. Jamais de dépendance implicite (paquet système supposé présent). | ⏳ À faire Sprint 1 |
+| III | **Config** | Aucun identifiant PostgreSQL en dur dans le code. `profiles.yml` (credentials dbt) et tout `.env` restent **hors git** (déjà couvert par `.gitignore` : `.dbt/`, `profiles.yml`, `.env`). Un `.env.example` documente les variables attendues sans valeurs réelles. | ⏳ À faire Sprint 1 |
+| IV | **Backing services** | PostgreSQL (schéma `bi_`) et l'app-DB de Metabase sont des ressources attachées, référencées par variables de connexion (host/port/db/user via env), jamais codées en dur — remplaçables sans changer le code dbt. | ⏳ À faire Sprint 1 |
+| V | **Build, release, run** | `dbt compile`/`dbt build` (build) séparé de `dbt run` planifié par cron (run). Une release = un commit Git + la config de l'environnement au moment du run — pas de modification manuelle en prod hors Git. | ⏳ À faire Sprint 1 |
+| VI | **Processes** | `dbt run` est stateless : tout l'état vit dans PostgreSQL (`bi_`), jamais dans des fichiers locaux au process. Écart assumé : l'app-DB interne de Metabase (SQLite par défaut) est stateful → **mitigation** : volume Docker persistant + backup, migration vers une DB Postgres dédiée à évaluer en V1.5. | ⏳ À faire Sprint 1 · écart documenté |
+| VII | **Port binding** | Metabase expose son propre serveur HTTP via port binding (Docker `-p`), sans dépendre d'un serveur web externe. `dbt run` n'est pas un service réseau — c'est un processus batch (couvert par le facteur XII), pas concerné par ce facteur. | N/A pour dbt · ⏳ Metabase à faire Sprint 2 |
+| VIII | **Concurrency** | Un seul process dbt, un seul conteneur Metabase — suffisant au volume MVP (≤ 50M lignes, ADR-001). Scaling horizontal **hors scope MVP**, à revisiter si le volume ou le nombre d'utilisateurs simultanés grossit (V2). | Hors scope MVP (assumé) |
+| IX | **Disposability** | `dbt run` doit être idempotent (ré-exécutable sans corrompre `bi_` en cas d'échec partiel). Conteneur Metabase jetable/redémarrable sans perte de données (données dans le volume, pas dans le conteneur). | ⏳ À faire Sprint 1/2 |
+| X | **Dev/prod parity** | Même moteur PostgreSQL et même version de dbt en dev qu'en prod. Dev local possible sur le dump `data/dams_*.dump` (base d'investigation) avant de toucher au schéma `bi_` de prod. Écart assumé : un seul environnement prod réel (pas de staging séparé) — accepté vu la contrainte 0€. | ⏳ À faire Sprint 1 · écart documenté |
+| XI | **Logs** | Logs de `dbt run` et du cron redirigés en flux (fichier `logs/` + sortie cron), jamais routés/formatés par le code dbt lui-même. Alerte email si échec (ADR-006). | ⏳ À faire Sprint 4 |
+| XII | **Admin processes** | `dbt seed`, `dbt docs generate`, corrections SQL ad-hoc s'exécutent avec le même code et la même config que `dbt run` normal — jamais de script à part avec ses propres credentials. | ⏳ À faire Sprint 1 |
+
+### Conséquences pratiques pour le Sprint 1
+- Créer `.env.example` à la racine (variables PostgreSQL attendues, sans valeurs)
+- `dbt_project.yml` avec `require-dbt-version` figée + `packages.yml`
+- Aucun `profiles.yml` commité — vérifier `.gitignore` avant le premier `dbt init`
+- Ajouter au DoD dbt Model ([chef_projet/09_Qualite_DoD.md](../chef_projet/09_Qualite_DoD.md)) : « aucun secret/host en dur, credentials via env »
+
+### Conséquences
+- ✅ Pipeline portable (dev local sur dump, prod sur VM) sans réécriture
+- ✅ Aucun secret dans l'historique Git
+- ❌ Deux facteurs (VI, X) partiellement respectés par choix budgétaire assumé (Metabase stateful, pas de staging) — reste à documenter comme dette technique, pas à cacher
+
+---
+
 ## Résumé Stack
 
 ```

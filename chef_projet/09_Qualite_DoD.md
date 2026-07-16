@@ -11,6 +11,7 @@ Critères d'acceptation pour chaque livrabledu projet BI.
 - ✅ Au moins 2 tests dbt : nullité + unicité (si PK)
 - ✅ Commentaires documentés sur chaque colonne
 - ✅ Pas de hardcoded values (utiliser variables, macros)
+- ✅ Aucun secret/credential/host en dur — config via env (Twelve-Factor, [architecte/04_ADR.md#adr-007](../architecte/04_ADR.md#adr-007--conformité-twelve-factor-app))
 - ✅ Nombre de lignes ≈ attendu (ex: fct_ventes ≈ 50k, dim_agent ≈ 50)
 - ✅ Pas d'erreur de parsing : `dbt parse` réussit
 - ✅ Git push avec message clair : "feat: add fct_ventes with 3 tests"
