@@ -18,6 +18,9 @@
 | **R6** | ROT/superviseur confond dual login | 🟡 Moyen | 🟡 Moyen | **MOYEN** | Training clair S4, glossaire distribué | Architecte | 🟡 WATCH |
 | **R7** | Dépenses: données manquent catégorisées | 🟡 Moyen | 🟡 Moyen | **MOYEN** | Audit Depense table S1, valider champs | BI Dev | 🟡 WATCH |
 | **R8** | Agents objectif: données jour incomplètes | 🟡 Moyen | 🟢 Faible | **FAIBLE** | Sample agents S1, handle NULLs | BI Dev | 🟢 OK |
+| **R9** | Écart schéma cible vs réel (core.Vente supposé plat) | 🔴 Haut | 🟢 Résolu | **FAIBLE** | Doc corrigée 16/07 depuis input/*.dump avant tout code | Architecte | 🟢 OK |
+| **R10** | fct_depenses : ambiguïté rot_id vs effectue_par_id/type_agent | 🟡 Moyen | 🟡 Moyen | **MOYEN** | Confirmer valeurs type_agent à l'implémentation S1 | BI Dev | 🟡 WATCH |
+| **R11** | Traçabilité cash intermédiaire non modélisée (Recouvrement/VersementBancaire) | 🟢 Faible | 🟢 Faible | **FAIBLE** | Hors scope MVP, sans impact sur rentabilité nette | PO | 🟢 OK |
 
 ---
 
@@ -76,12 +79,26 @@
 
 ---
 
+### **R10 : fct_depenses — rot_id vs effectue_par_id**
+
+- **Impact** : KPI dépenses ROT (KPI-007/008) mal filtré si `effectue_par_id` inclut des dépenses saisies par un superviseur non-ROT
+- **Proba** : Moyen (structure réelle confirmée via `input/dams_2026-07-12.dump` : `core_depense.effectue_par_id → core_agent.id`, sans colonne `rot_id` dédiée — voir [architecte/05_Architecture.md](../architecte/05_Architecture.md#note-de-traçabilité))
+- **Mitigation** :
+  - [ ] À l'implémentation dbt : exposer `type_agent` dans `fct_depenses` plutôt que de renommer en dur `rot_id`
+  - [ ] Test `accepted_values` (severity: warn) sur `type_agent ∈ ('rot','superviseur')` pour détecter l'écart au lieu de le cacher
+  - [ ] Confirmer empiriquement la répartition réelle des `type_agent` sur `core_depense.effectue_par_id`
+- **Trigger** : Si le test `accepted_values` échoue en dbt
+
+---
+
 ## 🟢 Risques P3 (Faible – Infra)
 
 - **R1** : DAMS incohérente → Audit S1J1 déjà planné ✅
 - **R2** : PostgreSQL plein → Cleanup routine + backup ✅
 - **R5** : Direction rejette KPI 50kg → Validé en S2, flexible ✅
 - **R8** : Données jours incomplètes → Sample agents S1 ✅
+- **R9** : Écart schéma cible/réel → Corrigé dans la doc avant le code ✅
+- **R11** : Traçabilité cash intermédiaire non modélisée → Hors scope MVP, assumé ✅
 
 ---
 

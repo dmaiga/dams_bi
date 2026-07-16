@@ -18,15 +18,19 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │ ├─ Coût achat : 100 × 2,500 = 250,000 FCFA                         │
 │ └─ Marge : 500,000 − 250,000 = 250,000 FCFA                        │
 │                                                                      │
-│ Table DAMS : core.Vente                                             │
+│ Table DAMS : core_vente (schéma public, PAS un schéma "core")       │
 │ ├─ vente.id = 1234                                                  │
 │ ├─ vente.agent_id = Agent_A (terrain)                               │
-│ ├─ vente.superviseur_id = Superviseur_X                             │
+│ ├─ vente.detail_distribution_id = 789                               │
 │ ├─ vente.quantite = 100                                             │
 │ ├─ vente.prix_vente_unitaire = 5,000                                │
-│ ├─ vente.prix_achat_unitaire = 2,500                                │
 │ ├─ vente.date_vente = 2026-01-15                                    │
 │ └─ vente.mode_paiement = 'comptant'                                 │
+│                                                                      │
+│ ⚠ vente.superviseur_id et vente.prix_achat_unitaire n'existent PAS  │
+│   sur core_vente. Obtenus par jointure :                            │
+│   detail_distribution → distribution_agent.superviseur_id           │
+│   detail_distribution → lot_entrepot.prix_achat_unitaire            │
 └─────────────────────────────────────────────────────────────────────┘
 
          Agent A reçoit l'argent physiquement : 500,000 FCFA
@@ -36,7 +40,7 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │                                                                      │
 │ Agent A remet 500,000 FCFA à Superviseur X                          │
 │                                                                      │
-│ Table DAMS : core.Recouvrement                                      │
+│ Table DAMS : core_recouvrement                                      │
 │ ├─ recouvrement.id = 5001                                           │
 │ ├─ recouvrement.agent_id = Agent_A                                  │
 │ ├─ recouvrement.superviseur_id = Superviseur_X                      │
@@ -69,7 +73,7 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │ Superviseur X remet son cash à ROT :                                │
 │ 1,480,000 FCFA                                                      │
 │                                                                      │
-│ Table DAMS : core.RecouvrementSuperviseur                           │
+│ Table DAMS : core_recouvrementsuperviseur                           │
 │ ├─ reco_sup.id = 9001                                               │
 │ ├─ reco_sup.superviseur_id = Superviseur_X                          │
 │ ├─ reco_sup.rot_id = ROT_1                                          │
@@ -107,7 +111,7 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │                                                                      │
 │ ROT effectue des dépenses :                                         │
 │                                                                      │
-│ Table DAMS : core.Depense                                           │
+│ Table DAMS : core_depense                                           │
 │                                                                      │
 │ 1. Transport Marchandise                                            │
 │    ├─ depense.id = 1                                               │
@@ -139,7 +143,7 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │                                                                      │
 │ ROT verse à la banque : 3,030,000 FCFA                              │
 │                                                                      │
-│ Table DAMS : core.VersementBancaire                                 │
+│ Table DAMS : core_versementbancaire                                 │
 │ ├─ versement.id = 7001                                              │
 │ ├─ versement.effectue_par = ROT_1                                   │
 │ ├─ versement.montant_vente = 3,030,000 FCFA                         │
@@ -195,7 +199,7 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │                                                                      │
 │ TOTAL PAIE MOIS : ~1,200,000 FCFA (ex. pour tous agents + sup)     │
 │                                                                      │
-│ Table DAMS : core.Salaire                                           │
+│ Table DAMS : core_salaire                                           │
 │ ├─ salaire.agent_id = Agent_A                                       │
 │ ├─ salaire.date_debut = 2026-01-01                                  │
 │ ├─ salaire.date_fin = 2026-01-31                                    │
@@ -263,17 +267,21 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 
 | Flux | Table DAMS | Colonne | → | Table BI | Formule |
 |------|-----------|---------|---|----------|---------|
-| **Vente** | Vente | quantité | → | fct_ventes | quantité |
-| | Vente | prix_vente_unitaire | → | fct_ventes | prix_vente_unitaire |
-| | Vente | prix_achat_unitaire | → | fct_ventes | prix_achat_unitaire |
-| **Marge** | Vente | — | → | fct_ventes.marge_unitaire | prix_vente − prix_achat |
-| **Recouvrement** | Recouvrement | montant_recouvre | → | fct_ventes (agrégé) | ∑ recouvrement |
-| **Salaire** | Salaire | salaire_base | → | fct_salaires | salaire_base |
-| | Salaire | incentive | → | fct_salaires | incentive |
-| **Dépense** | Depense | montant | → | fct_depenses | montant |
-| | Depense | categorie | → | fct_depenses | categorie |
-| **Stock** | LotEntrepot | quantite_restante | → | fct_stocks | quantite_restante |
-| | LotEntrepot | prix_achat_unitaire | → | fct_stocks | prix_achat_moyen |
+| **Vente** | core_vente | quantite | → | fct_ventes | quantité |
+| | core_vente | prix_vente_unitaire | → | fct_ventes | prix_vente_unitaire |
+| | core_lotentrepot ⚠ *(via detail_distribution → lot_entrepot, pas colonne directe de Vente)* | prix_achat_unitaire | → | fct_ventes | prix_achat_unitaire |
+| | core_distributionagent ⚠ *(via detail_distribution → distribution_agent, pas colonne directe de Vente)* | superviseur_id | → | fct_ventes | superviseur_id |
+| **Marge** | core_vente + core_lotentrepot (jointure) | — | → | fct_ventes.marge_unitaire | prix_vente − prix_achat |
+| **Recouvrement** | core_recouvrement | montant_recouvre | → | fct_ventes (agrégé) | ∑ recouvrement |
+| **Salaire** | core_salaire | salaire_base | → | fct_salaires | salaire_base |
+| | core_salaire | incentive | → | fct_salaires | incentive |
+| **Dépense** | core_depense | montant | → | fct_depenses | montant |
+| | core_depense | categorie | → | fct_depenses | categorie |
+| | core_depense.effectue_par_id → core_agent ⚠ *(pas de colonne "rot_id")* | — | → | fct_depenses.agent_id | à filtrer par type_agent |
+| **Stock** | core_lotentrepot | quantite_restante | → | fct_stocks | quantite_restante |
+| | core_lotentrepot | prix_achat_unitaire | → | fct_stocks | prix_achat_moyen |
+
+⚠ **Gap non résolu** : `core_recouvrement`, `core_recouvrementsuperviseur` et `core_versementbancaire` existent bien en production mais ne sont mappés vers **aucun** `fct_*` cible dédié — seulement agrégés informellement dans "fct_ventes". La traçabilité cash intermédiaire (agent → superviseur → ROT → banque) n'est donc pas modélisée en BI pour l'instant. Sans impact sur le calcul de la rentabilité nette (qui ne dépend que de Vente/Salaire/Depense), mais à trancher si un dashboard de rapprochement bancaire est demandé plus tard (voir [chef_projet/RISQUES.md](../chef_projet/RISQUES.md)).
 
 ---
 
@@ -323,3 +331,4 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 - **Refresh nuitée** : dbt run chaque 23h00 Mali → schéma `bi_` mise à jour
 - **Dashboards** lisent uniquement schéma `bi_` (zéro impact DAMS)
 - **Traçabilité complète** : chaque KPI remonte à une transaction DAMS
+- **Schéma confirmé le 16/07/2026** via lecture de `input/dams_2026-07-12.dump` — voir [05_Architecture.md](05_Architecture.md#note-de-traçabilité) pour le détail des écarts corrigés entre le modèle initialement documenté et le schéma réel de production

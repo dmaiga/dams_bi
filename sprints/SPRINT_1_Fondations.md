@@ -1,5 +1,7 @@
 # Sprint 1 — Fondations (05–11 juillet 2026)
 
+> ⏸️ **Statut : reporté.** Avant de coder, le schéma cible a été confronté au schéma réel de production (`input/dams_2026-07-12.dump`) — écarts significatifs trouvés et corrigés dans [architecte/05_Architecture.md](../architecte/05_Architecture.md#note-de-traçabilité) et [architecte/FLUX_PAIEMENT.md](../architecte/FLUX_PAIEMENT.md) (voir aussi R9/R10/R11 dans [chef_projet/RISQUES.md](../chef_projet/RISQUES.md)). Le plan jour par jour ci-dessous reste la cible mais devra être ajusté au redémarrage (le nombre réel de modèles staging nécessaires est plus élevé que prévu).
+
 **Objectif** : projet dbt opérationnel + 5 fact tables chargées et testées dans le schéma `bi_`.
 **Jalon Roadmap** : G1 — *Facts OK*
 **Owner sprint** : Architecte (exécution) / Chef Projet (gate)

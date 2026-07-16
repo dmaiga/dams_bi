@@ -6,11 +6,17 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │                    VENTE TERRAIN (DAMS PROD)                    │
 │                                                                  │
-│  Agent terrain vend → Vente.pk créée                            │
-│  ├─ agent_id, superviseur_id, produit_id, fournisseur_id       │
-│  ├─ quantite, prix_achat_unitaire, prix_vente_unitaire         │
+│  Agent terrain vend → core_vente.pk créée                       │
+│  ├─ agent_id, detail_distribution_id                            │
+│  ├─ quantite, prix_vente_unitaire                                │
 │  ├─ date_vente                                                  │
 │  └─ Mode paiement (comptant/crédit)                             │
+│                                                                  │
+│  ⚠ superviseur_id, produit_id, fournisseur_id, prix_achat_unit. │
+│    NE SONT PAS des colonnes de core_vente — dérivés via :        │
+│    detail_distribution → distribution_agent (superviseur_id)    │
+│    detail_distribution → lot_entrepot (produit, fournisseur,    │
+│    prix_achat_unitaire)                                          │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
@@ -73,14 +79,17 @@
 │                                                                 │
 │  fct_ventes                                                     │
 │  ├─ vente_id (pk)                                               │
-│  ├─ agent_id (fk)      ──→ dim_agent                            │
+│  ├─ agent_id (fk)      ──→ dim_agent      [core_vente]          │
 │  ├─ superviseur_id (fk)──→ dim_superviseur                      │
+│  │    [dérivé : detail_distribution → distribution_agent]       │
 │  ├─ produit_id (fk)    ──→ dim_produit                          │
+│  │    [dérivé : detail_distribution → lot_entrepot]              │
 │  ├─ fournisseur_id (fk)──→ dim_fournisseur                      │
+│  │    [dérivé : detail_distribution → lot_entrepot]              │
 │  ├─ date_id (fk)       ──→ dim_temps                            │
-│  ├─ quantite                                                    │
-│  ├─ prix_achat_unitaire                                         │
-│  ├─ prix_vente_unitaire                                         │
+│  ├─ quantite                                    [core_vente]    │
+│  ├─ prix_achat_unitaire         [dérivé : lot_entrepot]         │
+│  ├─ prix_vente_unitaire                         [core_vente]    │
 │  ├─ marge_unitaire (prix_vente - prix_achat)                    │
 │  ├─ total_vente (quantite × prix_vente)                         │
 │  └─ total_cout_achat (quantite × prix_achat)                    │
@@ -96,7 +105,10 @@
 │                                                                 │
 │  fct_depenses                                                   │
 │  ├─ depense_id (pk)                                             │
-│  ├─ rot_id (fk)        ──→ dim_agent (type=rot)                 │
+│  ├─ agent_id (fk)      ──→ dim_agent                            │
+│  │    [source réelle : core_depense.effectue_par_id → core_agent│
+│  │     — pas de colonne "rot_id" ; type_agent='rot' à confirmer │
+│  │     empiriquement, exposer type_agent pour filtrage]         │
 │  ├─ date_id (fk)       ──→ dim_temps                            │
 │  ├─ categorie                                                   │
 │  └─ montant                                                     │
@@ -137,8 +149,13 @@
 │  dim_produit                                                    │
 │  ├─ produit_id (pk)                                             │
 │  ├─ nom                                                         │
-│  ├─ categorie                                                   │
-│  ├─ fournisseur_id (fk)                                         │
+│  ├─ categorie          ⚠ n'existe pas sur core_produit          │
+│  │    (champ à retrancher du modèle ou à ajouter côté DAMS —    │
+│  │     décision différée au PO)                                  │
+│  ├─ fournisseur_id (fk) ⚠ n'existe pas sur core_produit         │
+│  │    (le fournisseur est porté par le LOT, pas le produit ;    │
+│  │     un produit peut avoir plusieurs fournisseurs selon les   │
+│  │     lots — au mieux dérivable, pas une vraie FK 1:1)          │
 │  └─ poids_unitaire_kg (pour conversion conditionné/vrac)        │
 │                                                                 │
 │  dim_fournisseur                                                │
@@ -161,29 +178,40 @@
 ## Data Lineage (Source → Target)
 
 ```
-┌─────────────────────┐
-│  DAMS Production    │
-│  (Django + PG)      │
-│  ├─ core.Vente      │
-│  ├─ core.Salaire    │
-│  ├─ core.Depense    │
-│  ├─ core.LotEntrepot│
-│  ├─ core.Agent      │
-│  └─ core.Fournisseur│
-└──────────┬──────────┘
+┌───────────────────────────────┐
+│  DAMS Production               │
+│  (Django + PG, schéma public,  │
+│   tables préfixées core_)      │
+│  ├─ core_vente                 │
+│  ├─ core_detaildistribution    │
+│  ├─ core_distributionagent     │
+│  ├─ core_lotentrepot           │
+│  ├─ core_agent + auth_user     │
+│  ├─ core_salaire               │
+│  ├─ core_depense                │
+│  ├─ core_produit                │
+│  ├─ core_fournisseur           │
+│  ├─ core_mouvementstock        │
+│  └─ core_perte                  │
+└──────────┬──────────────────────┘
            │
            │ Extract (PG dump ou SELECT)
            ↓
-┌─────────────────────┐
-│  Staging Layer      │
-│  (dbt staging/)     │
-│  ├─ stg_ventes      │
-│  ├─ stg_salaires    │
-│  ├─ stg_depenses    │
-│  ├─ stg_lots        │
-│  ├─ stg_agents      │
-│  └─ stg_fournisseurs│
-└──────────┬──────────┘
+┌───────────────────────────────┐
+│  Staging Layer                 │
+│  (dbt staging/)                │
+│  ├─ stg_ventes                 │
+│  ├─ stg_detail_distribution    │
+│  ├─ stg_distribution_agent     │
+│  ├─ stg_lots                   │
+│  ├─ stg_agents                 │
+│  ├─ stg_salaires               │
+│  ├─ stg_depenses               │
+│  ├─ stg_produits               │
+│  ├─ stg_fournisseurs           │
+│  ├─ stg_mouvements_stock       │
+│  └─ stg_pertes                 │
+└──────────┬──────────────────────┘
            │
            │ Transform (dbt models/)
            ↓
@@ -360,3 +388,9 @@ dbt run --profiles-dir ~/.dbt --select bi_
 - S1 : 50M lignes ventes
 - S2 2026 : passer à refresh hourly ?
 - 2027 : Snowflake si besoin
+
+---
+
+## Note de traçabilité
+
+Le schéma source (noms de tables, colonnes, clés étrangères) documenté ci-dessus a été **confirmé le 16/07/2026** par lecture directe de `input/dams_2026-07-12.dump` (dump PostgreSQL de production, format custom, inspecté sans restauration via extraction des instructions `CREATE TABLE` / `FOREIGN KEY`). Avant cette vérification, ce document supposait un schéma PostgreSQL séparé `core` et des colonnes directes sur `Vente` (`superviseur_id`, `produit_id`, `fournisseur_id`, `prix_achat_unitaire`) qui n'existent pas en réalité — voir les annotations ⚠ dans les sections ci-dessus pour le détail des écarts corrigés.
