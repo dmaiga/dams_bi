@@ -59,11 +59,6 @@ J'interviens généralement sur l'ensemble du cycle de vie d'une solution :
 * Git
 * GitHub Actions
 
-### Cloud
-
-* AWS (IAM, EC2, S3, RDS, Athena)
-* Google Cloud (BigQuery, Pub/Sub)
-
 ---
 
 ## Domaines d'intérêt

@@ -23,7 +23,8 @@ dams-bi/
 │   └── README.md                      → "Guide Architecte"
 │
 ├── 📂 bi/                             ← BI Developer (Dashboards + KPI)
-│   ├── 07_Dictionnaire_KPI.md           "Tous les KPI + formules"
+│   ├── 07_Dictionnaire_KPI_Technique.md "KPI + formules SQL (technique)"
+│   ├── 07_Dictionnaire_KPI_Metier.md    "KPI en langage métier (Direction)"
 │   ├── 08_Dashboard_Catalog.md          "5 dashboards spécifiés"
 │   ├── queries/                         Requêtes SQL ad-hoc
 │   │   └── queries_utiles.sql
@@ -104,7 +105,8 @@ dams-bi/
 **📂 Dossier** : `bi/`
 
 **Fichiers clés** :
-- ✅ `bi/07_Dictionnaire_KPI.md` — **LIS D'ABORD** (28 KPI + formules)
+- ✅ `bi/07_Dictionnaire_KPI_Technique.md` — **LIS D'ABORD** (formules SQL, sources dbt)
+- ✅ `bi/07_Dictionnaire_KPI_Metier.md` — version langage courant (Direction)
 - ✅ `bi/08_Dashboard_Catalog.md` — 5 dashboards (wireframes + specs)
 - ✅ `bi/queries/queries_utiles.sql` — Requêtes de base
 - ✅ `bi/tests/validations.sql` — Tests données
@@ -168,7 +170,7 @@ dams-bi/
 
 ### **Si tu es BI Developer**
 → Ouvre `bi/` et lis dans cet ordre :
-1. `07_Dictionnaire_KPI_Technique.md`
+1. `07_Dictionnaire_KPI_Technique.md` (+ `07_Dictionnaire_KPI_Metier.md` pour la version Direction)
 2. `08_Dashboard_Catalog.md`
 3. `queries/queries_utiles.sql`
 
@@ -202,7 +204,8 @@ dams-bi/
 │   ├── FLUX_PAIEMENT.md
 │   └── README.md
 ├── bi/
-│   ├── 07_Dictionnaire_KPI.md
+│   ├── 07_Dictionnaire_KPI_Technique.md
+│   ├── 07_Dictionnaire_KPI_Metier.md
 │   ├── 08_Dashboard_Catalog.md
 │   ├── queries/
 │   ├── tests/
@@ -262,7 +265,7 @@ Architecte change stack ?
 → Notify PO + Chef projet
 
 BI dev ajoute KPI ?
-→ Update `bi/07_Dictionnaire_KPI.md`
+→ Update `bi/07_Dictionnaire_KPI_Technique.md` + `bi/07_Dictionnaire_KPI_Metier.md`
 → Update `bi/08_Dashboard_Catalog.md` si impact dashboard
 → Notify Chef projet (DoD ?)
 
@@ -293,7 +296,7 @@ Chef projet identifie risque ?
 1. **PO** : Update `owner/02_Backlog.md` (ajouter story)
 2. **Architecte** : Review (impact données ? besoin nouvelle table ?)
 3. **BI Dev** : 
-   - Ajoute KPI dans `bi/07_Dictionnaire_KPI.md`
+   - Ajoute KPI dans `bi/07_Dictionnaire_KPI_Technique.md` et `bi/07_Dictionnaire_KPI_Metier.md`
    - Ajoute dans `bi/08_Dashboard_Catalog.md` (quel dashboard ?)
    - Implémente en dbt
    - Ajoute test
