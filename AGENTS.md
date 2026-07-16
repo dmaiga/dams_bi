@@ -22,8 +22,9 @@ Les docs sont rangées **par responsabilité**, chaque rôle édite son dossier.
 | `chef_projet/` | Chef de Projet | DoD (09), Planning, Risques |
 | `shared/` | Tout le monde (lecture) | Index, Glossaire, synthèses |
 | `rules/` | — | Conventions (Git, profil owner) |
+| `sprints/` | Chef de Projet | Découpage du MVP en 4 sprints (backlog, plan, DoD, gate, rétro par sprint) |
 
-Point d'entrée : `README.md` → `shared/INDEX.md`.
+Point d'entrée : `README.md` → `shared/INDEX.md`. Le calendrier détaillé du MVP vit dans `sprints/` (pas dans `chef_projet/PLANNING.md`, qui reste une vue d'ensemble).
 
 ### Règle de cohérence critique
 

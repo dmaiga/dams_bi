@@ -44,6 +44,13 @@ dams-bi/
 │   ├── SYNTHESE_REVISIONS.md            "Changements apportés"
 │   └── GLOSSAIRE.md                     "Définitions métier"
 │
+├── 📂 sprints/                        ← Chef de Projet (Exécution du MVP)
+│   ├── README.md                        "Cadence, cérémonies, index"
+│   ├── SPRINT_1_Fondations.md           "S1 : facts + tests"
+│   ├── SPRINT_2_Modeles_Dashboards.md   "S2 : dimensions + dashboards v1"
+│   ├── SPRINT_3_Validation_Metier.md    "S3 : KPI complets + sign-off"
+│   └── SPRINT_4_GoLive.md               "S4 : QA + déploiement + formation"
+│
 ├── 📂 dbt/                            ← Code (ne pas confondre avec docs)
 │   ├── models/
 │   │   ├── staging/
@@ -124,15 +131,17 @@ dams-bi/
 **📂 Dossier** : `chef_projet/`
 
 **Fichiers clés** :
-- ✅ `chef_projet/09_Qualite_DoD.md` — Definition of Done (critères acceptation)
-- ✅ `chef_projet/risques.md` — Risk Register léger (1 page max)
-- ✅ `chef_projet/planning.md` — Calendrier 4 semaines (S1 à S4)
+- ✅ `chef_projet/09_Qualite_DoD.md` — Definition of Done (critères acceptation génériques)
+- ✅ `chef_projet/PLANNING.md` — vue d'ensemble du calendrier 4 semaines
+- ✅ `sprints/README.md` — cadence + index des 4 sprints
+- ✅ `sprints/SPRINT_1_Fondations.md` → `SPRINT_4_GoLive.md` — backlog, plan, DoD, gate par sprint
+- ✅ `chef_projet/RISQUES.md` — Risk Register léger (1 page max)
 
 **Tâches** :
-- [ ] Gérer le calendrier (S1 = facts, S2 = dashboards, S3 = validation, S4 = go-live)
-- [ ] Vérifier DoD (chaque model dbt testée ?)
+- [ ] Gérer le calendrier par sprint (S1 = facts, S2 = dashboards, S3 = validation, S4 = go-live)
+- [ ] Vérifier la DoD de sprint avant chaque gate
 - [ ] Tracker les risques (blockers ?)
-- [ ] Valider livrables chaque semaine
+- [ ] Valider livrables + décision GO/NO-GO à chaque fin de sprint
 
 ---
 
@@ -248,30 +257,27 @@ ls -la owner/ architecte/ bi/ chef_projet/ shared/ dbt/ sql/
 ### **❌ DON'T**
 - Ne pas mélanger code + docs
 - Ne pas dupliquer docs dans plusieurs dossiers
-- Ne pas editer un doc d'un autre rôle sans coordination
 - Ne pas push docs sans expliquer changement
+
+> Tous les rôles ci-dessus sont portés par la même personne (Mahamane) : la séparation par dossier structure les *types de décision*, pas une coordination entre personnes. Pas de notification/validation croisée entre "rôles" — juste mettre à jour le bon dossier au bon moment.
 
 ---
 
 ## 🔄 Workflow de Mise à Jour
 
 ```
-PO change quelque chose ?
-→ Update `owner/03_Roadmap.md`
-→ Notify architecte + BI dev
+Changement de vision/priorités ?
+→ Update `owner/03_Roadmap.md` (+ `02_Backlog.md` si stories impactées)
 
-Architecte change stack ?
+Changement de stack/décision technique ?
 → Update `architecte/04_ADR.md`
-→ Notify PO + Chef projet
 
-BI dev ajoute KPI ?
+Ajout/modif KPI ?
 → Update `bi/07_Dictionnaire_KPI_Technique.md` + `bi/07_Dictionnaire_KPI_Metier.md`
 → Update `bi/08_Dashboard_Catalog.md` si impact dashboard
-→ Notify Chef projet (DoD ?)
 
-Chef projet identifie risque ?
-→ Update `chef_projet/risques.md`
-→ Notify tout le monde (Slack ou email)
+Risque identifié ?
+→ Update `chef_projet/RISQUES.md`
 ```
 
 ---
@@ -283,7 +289,7 @@ Chef projet identifie risque ?
 | **PO** | `owner/*` | Vision + Backlog + Roadmap | Scope + KPI |
 | **Architecte** | `architecte/*` | ADR + Architecture + Model | Stack + Lineage |
 | **BI Dev** | `bi/*` | KPI + Dashboard + Tests | Implémentation |
-| **Chef Projet** | `chef_projet/*` | DoD + Planning + Risques | Quality gate |
+| **Chef Projet** | `chef_projet/*`, `sprints/*` | DoD + Planning + Sprints + Risques | Quality gate (par sprint) |
 | **Tout monde** | `shared/*` | SYNTHESE + Glossaire | Aucun (lecture) |
 
 ---

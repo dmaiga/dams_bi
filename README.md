@@ -41,9 +41,13 @@ Les documents sont rangés par responsabilité. Chaque rôle lit **son** dossier
 - [08_Dashboard_Catalog.md](bi/08_Dashboard_Catalog.md) — spécifications des 5 dashboards
 
 ### 📂 [chef_projet/](chef_projet/) — Chef de Projet (qualité + planning)
-- [09_Qualite_DoD.md](chef_projet/09_Qualite_DoD.md) — Definition of Done
-- [PLANNING.md](chef_projet/PLANNING.md) — calendrier 4 semaines
+- [09_Qualite_DoD.md](chef_projet/09_Qualite_DoD.md) — Definition of Done (générique par type de livrable)
+- [PLANNING.md](chef_projet/PLANNING.md) — vue d'ensemble du calendrier 4 semaines
 - [RISQUES.md](chef_projet/RISQUES.md) — registre des risques
+
+### 📂 [sprints/](sprints/) — Chef de Projet (exécution du MVP)
+- [README.md](sprints/README.md) — cadence, cérémonies, index des 4 sprints
+- [SPRINT_1_Fondations.md](sprints/SPRINT_1_Fondations.md) → [SPRINT_4_GoLive.md](sprints/SPRINT_4_GoLive.md) — backlog, plan jour par jour, DoD et gate de chaque sprint
 
 ### 📂 [shared/](shared/) — Pour tout le monde
 - [INDEX.md](shared/INDEX.md) — résumé du projet entier
@@ -64,7 +68,7 @@ Les documents sont rangés par responsabilité. Chaque rôle lit **son** dossier
 | **Product Owner** | `01_Vision_Produit.md` → `02_Backlog.md` → `03_Roadmap.md` |
 | **Architecte** | `04_ADR.md` → `05_Architecture.md` → `FLUX_PAIEMENT.md` |
 | **BI Developer** | `07_Dictionnaire_KPI.md` → `08_Dashboard_Catalog.md` |
-| **Chef de Projet** | `09_Qualite_DoD.md` → `PLANNING.md` → `RISQUES.md` |
+| **Chef de Projet** | `09_Qualite_DoD.md` → `PLANNING.md` → `sprints/README.md` → sprint courant → `RISQUES.md` |
 
 ---
 
@@ -75,8 +79,10 @@ Les documents sont rangés par responsabilité. Chaque rôle lit **son** dossier
 | **PO** | `owner/*` | Vision |
 | **Architecte** | `architecte/*` | ADR, Architecture, Flux |
 | **BI Dev** | `bi/*` | KPI, Dashboards |
-| **Chef Projet** | `chef_projet/*` | DoD, Planning, Risques |
+| **Chef Projet** | `chef_projet/*`, `sprints/*` | DoD, Planning, Sprints, Risques |
 | **Tout le monde** | `shared/*` | Index, Glossaire (lecture) |
+
+> **Note** : ces 5 rôles sont tous portés par **une seule personne** (Mahamane). Le découpage par dossier sert à séparer les *types de décision* (vision produit ≠ arbitrage technique ≠ implémentation ≠ suivi qualité), pas à coordonner une équipe. En conséquence, pas de réunions de synchronisation entre rôles (standup, passation, validation croisée) — les cérémonies dans [sprints/README.md](sprints/README.md) sont réduites à des points de contrôle solo en fin de sprint, pas des réunions d'équipe.
 
 ---
 
@@ -88,4 +94,4 @@ les dossiers `bi/queries/` et `bi/tests/`, et un README par dossier.
 
 ---
 
-*Dernière réorganisation : 2 juillet 2026.*
+*Dernière réorganisation : 16 juillet 2026 (découpage du MVP en sprints).*

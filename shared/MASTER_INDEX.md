@@ -40,10 +40,14 @@ dams-bi/
 │   └── README.md                      (À créer)
 │
 ├── 📂 chef_projet/                    [Chef de Projet]
-│   ├── 09_Qualite_DoD.md              ✨ Definition of Done
-│   ├── PLANNING.md                    ✨ 4 semaines
+│   ├── 09_Qualite_DoD.md              ✨ Definition of Done (générique)
+│   ├── PLANNING.md                    ✨ Vue d'ensemble 4 semaines
 │   ├── RISQUES.md                     ✨ Risk Register
 │   └── README.md                      (À créer)
+│
+├── 📂 sprints/                        [Chef de Projet – exécution]
+│   ├── README.md                      ✨ Cadence + index des 4 sprints
+│   └── SPRINT_1..4_*.md               ✨ Backlog, plan, DoD, gate par sprint
 │
 ├── 📂 partagé/                        [Tout le Monde]
 │   ├── INDEX.md                       ✨ Résumé projet

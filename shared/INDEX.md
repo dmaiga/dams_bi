@@ -170,6 +170,8 @@ Rentabilité Nette : 3,400,000 ✅
 | S3 | 5 dashboards Metabase |
 | S4 | Validation + go-live |
 
+Détail par sprint (backlog, plan jour par jour, DoD, gate) : [../sprints/README.md](../sprints/README.md)
+
 ---
 
 ## 🗺️ Comment Démarrer

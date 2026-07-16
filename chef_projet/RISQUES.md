@@ -112,13 +112,11 @@
 
 ## 🔄 Escalade Process
 
-**Si risque se concrétise** :
+**Si risque se concrétise** — pas de réunion de triage : un seul porteur de tous les rôles, la décision est immédiate.
 
-1. **IMMÉDIAT** : Slack channel #dams-bi-risks (ou direct Mahamane)
-2. **15 min** : Chef Projet identifie sévérité (P1 vs P2 vs P3)
-3. **30 min** : Réunion triage (Mahamane + PO + Chef Proj)
-4. **PLAN** : Décider : Accept / Mitigate / Escalade / Pivot
-5. **TRACK** : Update ligne risque + plan d'action
+1. Noter le risque dans ce fichier dès qu'il apparaît (sévérité P1/P2/P3)
+2. Décider : Accept / Mitigate / Escalade (vers Direction si impact business) / Pivot
+3. Update ligne risque + plan d'action
 
 ---
 
