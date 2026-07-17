@@ -31,7 +31,15 @@ docker compose up -d postgres
 
 > Note (juillet 2026) : Docker Desktop sur Windows s'est montré instable dans cet environnement de
 > développement. Le projet a été copié dans WSL2 (Docker natif installé côté Linux) pour contourner
-> le problème — voir `chef_projet/RISQUES.md`.
+> le problème — voir `chef_projet/RISQUES.md` (R16).
+>
+> Suite (17/07/2026) : même côté WSL2, le build de l'image `dbt` custom (`uv pip install dbt-core
+> dbt-postgres`) s'est bloqué plus d'1h sans converger (probable souci réseau WSL2, pas un problème
+> Docker Desktop). En attendant un diagnostic, **Metabase est installé nativement sur Windows**
+> (jar OSS + Java local, `java -jar metabase.jar`) et pointé sur le PostgreSQL local (fallback
+> "Setup sans Docker" ci-dessous) — ce chemin ne dépend d'aucun conteneur. Le service `dbt` et
+> `postgres` en conteneur restent la cible pour un futur déploiement serveur (ADR-008), pas
+> abandonnés, juste repoussés.
 
 ## Setup sans Docker (fallback local)
 

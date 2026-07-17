@@ -4,6 +4,8 @@
 
 ## 🎯 KPI CRITIQUES (Dashboard 1 : Santé Globale)
 
+> **Implémentation (17/07/2026)** : KPI-001 à KPI-009 disponibles agrégés par mois dans `bi_.vw_rentabilite_globale` (`dbt/models/marts/aggregates/vw_rentabilite_globale.sql`). Testé en local (dbt build, hors Docker) — voir [sprints/SPRINT_2_Modeles_Dashboards.md](../sprints/SPRINT_2_Modeles_Dashboards.md).
+
 ### KPI-001 : Chiffre d'Affaires Total (CA)
 
 | Attribut | Valeur |
@@ -151,6 +153,8 @@
 
 ## 📊 KPI ANALYSE PRODUIT (Dashboard 2)
 
+> **Implémentation (17/07/2026)** : KPI-101 à KPI-106 disponibles agrégés par produit dans `bi_.vw_rentabilite_produit`. KPI-105 (rotation) utilise le stock **actuel** en proxy de stock moyen (`fct_stocks` = snapshot, pas d'historique quotidien — limite actée Sprint 1/3).
+
 ### KPI-101 : CA par Produit
 
 | Attribut | Valeur |
@@ -240,6 +244,8 @@
 
 ## 👥 KPI PERFORMANCE SUPERVISEUR (Dashboard 3)
 
+> **Implémentation (17/07/2026)** : KPI-201 à KPI-206 disponibles agrégés par superviseur (`dim_agent` filtrée `type_agent='entrepot'`) dans `bi_.vw_performance_superviseur`. CA/marge via `fct_ventes.superviseur_id` (hiérarchie au moment de la vente) ; coût équipe via `fct_salaires.superviseur_id` (hiérarchie actuelle) — divergence volontaire, voir commentaire du modèle.
+
 ### KPI-201 : CA par Superviseur
 
 | Attribut | Valeur |
@@ -323,6 +329,8 @@
 ---
 
 ## 👤 KPI PERFORMANCE AGENT (Dashboard 4)
+
+> **Implémentation (17/07/2026)** : KPI-301 à KPI-306 disponibles agrégés par agent dans `bi_.vw_performance_agent`, restreint aux types réellement soumis à l'objectif terrain (`terrain`, `agent_gros`, `agent_polivalent`). Colonne `kg_par_jour` = kg vendus / jours **distincts avec vente** (pas jours calendaires), `statut_objectif_50kg` ∈ {`atteint`, `proche`, `sous_objectif`} selon les seuils de [bi/08_Dashboard_Catalog.md](08_Dashboard_Catalog.md).
 
 ### KPI-301 : CA Agent
 
@@ -409,6 +417,8 @@
 ---
 
 ## 📦 KPI STOCK & FOURNISSEUR (Dashboard 5)
+
+> **Implémentation (17/07/2026)** : KPI-401/402 disponibles par couple produit×fournisseur dans `bi_.vw_analyse_stock` (grain = snapshot lot agrégé). KPI-403 à KPI-405 (marge par fournisseur) restent à construire directement sur `fct_ventes` + `dim_fournisseur` côté Metabase — grain différent (vente vs lot en stock), pas de vue dédiée nécessaire.
 
 ### KPI-401 : Valeur Stock Total
 

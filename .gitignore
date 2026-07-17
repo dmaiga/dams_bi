@@ -2,6 +2,7 @@
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/
+dbt/.user.yml
 .dbt/
 profiles.yml
 # Exception : dbt/profiles.yml est versionné (ADR-008) — ne contient aucun secret,
@@ -23,6 +24,8 @@ secrets/
 # Metabase
 metabase.db/
 plugins/
+metabase.jar
+metabase/
 
 # OS / IDE
 .DS_Store
