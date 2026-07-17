@@ -399,11 +399,12 @@
 | Attribut | Valeur |
 |----------|--------|
 | **Nom** | Volume Agent (kg) |
-| **Formule** | `SUM(fct_ventes.quantite) WHERE agent_id = X` |
+| **Formule** | `SUM(fct_ventes.quantite_en_kg) WHERE agent_id = X` |
 | **Dimension** | Agent |
 | **Fréquence** | Mensuel |
 | **Unit** | kg |
 | **Source** | `fct_ventes` |
+| **⚠ Attention** | Ne PAS sommer `quantite` brut : un produit conditionné (carton/sac) est vendu en unités, pas en kg — `quantite_en_kg` applique la conversion (`quantite × poids_unitaire_kg`) déjà calculée dans `fct_ventes`. Nécessaire pour comparer correctement au seuil 50 kg/jour. Voir [architecte/REFERENCE_TECHNIQUE_BI.md §2.5](../architecte/REFERENCE_TECHNIQUE_BI.md). |
 
 ---
 

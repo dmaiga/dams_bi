@@ -1,5 +1,7 @@
 # Sprint 3 — Dashboards finaux + validation métier (19–25 juillet 2026)
 
+> ℹ️ **Ajusté après Sprint 1.** `fct_stocks` est un **snapshot courant** (1 ligne par lot), pas un historique quotidien — `KPI-105` (rotation de stock) ne peut pas calculer une vraie valeur de stock moyenne sur la période. S-502 devra utiliser la valeur de stock **actuelle** comme proxy (documenté comme limitation, pas silencieusement approximé) ; un historique quotidien via `dbt snapshot` reste une amélioration Sprint 2+ si jugée nécessaire. Par ailleurs, `KPI-306` (volume agent en kg) a été corrigé dans [bi/07_Dictionnaire_KPI_Technique.md](../bi/07_Dictionnaire_KPI_Technique.md) : utiliser `fct_ventes.quantite_en_kg`, jamais `quantite` brut (mélange kg/cartons selon le produit).
+
 **Objectif** : dashboards polis, tous les KPI visibles, sign-off Direction.
 **Jalon Roadmap** : G3 — *Validation Direction*
 **Owner sprint** : BI Dev (exécution) / PO (gate)

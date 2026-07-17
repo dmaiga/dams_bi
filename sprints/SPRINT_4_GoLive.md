@@ -1,5 +1,7 @@
 # Sprint 4 — QA, déploiement et formation (26–31 juillet 2026)
 
+> ⚠️ **Point de vigilance après Sprint 1.** Le projet dbt a été développé et testé sur une base PostgreSQL **locale** (`dams_dev`, restaurée depuis un dump) — l'accès au serveur PostgreSQL de **production** (LWS, ADR-001) n'a jamais été validé dans ce projet. À vérifier **en tout début de Sprint 4**, pas le jour du déploiement : accès réseau, identifiants, permissions de création du schéma `bi_` sur l'instance réelle. Voir R15 dans [chef_projet/RISQUES.md](../chef_projet/RISQUES.md).
+
 **Objectif** : tests finaux, déploiement production, formation Direction, go-live officiel.
 **Jalon Roadmap** : G4 🚀 — *Go-Live*
 **Owner sprint** : Chef Projet (exécution + gate)

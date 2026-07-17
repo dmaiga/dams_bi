@@ -1,6 +1,8 @@
 # Sprint 2 — Dimensions + Dashboards v1 (12–18 juillet 2026)
 
-**Objectif** : dimensions créées + Metabase connecté + 5 dashboards v1 (requêtes < 2s).
+> ℹ️ **Ajusté après Sprint 1 (17/07/2026).** Les dimensions sont déjà livrées (`dim_agent`, `dim_produit`, `dim_fournisseur`, `dim_temps`) — voir [sprints/SPRINT_1_Fondations.md](SPRINT_1_Fondations.md). **`dim_superviseur` séparée n'existe pas** : un superviseur est un `Agent` avec `type_agent='entrepot'` (confirmé [architecte/REFERENCE_TECHNIQUE_BI.md](../architecte/REFERENCE_TECHNIQUE_BI.md)) — les dashboards filtrent `dim_agent WHERE type_agent='entrepot'`, pas de table séparée à créer. Le jour "Lun 12" ci-dessous est donc libéré pour démarrer Metabase plus tôt.
+
+**Objectif** : Metabase connecté + 5 dashboards v1 (requêtes < 2s). *(dimensions déjà faites en Sprint 1)*
 **Jalon Roadmap** : G2 — *Dashboards v1 opérationnels*
 **Owner sprint** : BI Dev (exécution) / Chef Projet (gate)
 
@@ -12,7 +14,7 @@ Voir détail complet dans [owner/02_Backlog.md](../owner/02_Backlog.md).
 
 | # | Story | Priorité |
 |---|-------|----------|
-| S-003 | Finalisation des 5 dimensions (agent, superviseur, produit, fournisseur, temps) | 🔴 MUST |
+| S-003 | ~~Finalisation des 5 dimensions~~ | ✅ Fait Sprint 1 (4 dims — superviseur = `dim_agent` filtrée, pas de 5ᵉ table) |
 | S-101 | CA, coût d'achat, marge brute du semestre (Dashboard 1) | 🔴 MUST |
 | S-201 | Classement produits par marge (Dashboard 2) | 🔴 MUST |
 | S-301 | CA et marge par superviseur (Dashboard 3) | 🔴 MUST |
@@ -25,8 +27,8 @@ Voir détail complet dans [owner/02_Backlog.md](../owner/02_Backlog.md).
 
 | Jour | Livrable | Owner | Validation |
 |------|----------|-------|------------|
-| Lun 12 | 5 dimensions chargées (`dim_agent`, `dim_superviseur`, `dim_produit`, `dim_fournisseur`, `dim_temps`) | Architecte | BI Dev |
-| Mar 13 – Mer 14 | Metabase déployé, connecté au schéma `bi_`, 5 dashboards shells créés | BI Dev | Architecte |
+| Lun 12 | Metabase déployé (Docker), connecté au schéma `bi_` — ⚠ cible à trancher : base locale `dams_dev` (utilisée en Sprint 1, pas d'accès prod PostgreSQL confirmé) ou serveur partagé si disponible d'ici là | Architecte | BI Dev |
+| Mar 13 – Mer 14 | 5 dashboards shells créés | BI Dev | Architecte |
 | Jeu 15 – Ven 16 | 5 dashboards v1 avec visualisations de base (< 2s) | BI Dev | PO + Architecte |
 
 ---
@@ -43,7 +45,7 @@ Sous-ensemble de [chef_projet/09_Qualite_DoD.md](../chef_projet/09_Qualite_DoD.m
 
 ## Gate de sortie (G2)
 
-- [ ] 5 dimensions en place
+- [x] Dimensions en place *(Sprint 1)*
 - [ ] 5 dashboards opérationnels, requêtes < 2s
 - [ ] Premiers KPI visibles dans chaque dashboard
 
