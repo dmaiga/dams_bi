@@ -76,6 +76,9 @@ On doit transformer les données DAMS transactionnelles en schéma analytique. C
 - ❌ Nécessite apprentissage dbt (rapide)
 - ❌ Externalisation de logique complexe (Python UDF si besoin)
 
+### Confirmation Sprint 1 (17/07/2026)
+L'environnement de développement avait `dbt-fusion 2.0.0-preview.176` (moteur Rust preview) déjà installé, différent de "dbt Core" choisi ci-dessus. Confirmé **dbt Core** au moment de l'implémentation (mature, documentation/communauté — la justification initiale reste valide face à une alternative encore en preview) : **dbt-core 1.12.0** + **dbt-postgres 1.11.0**, installés dans un venv Python dédié (`.venv/`, gitignoré), `require-dbt-version` figée dans `dbt_project.yml`.
+
 ---
 
 ## ADR-003 : Superset ou Metabase pour BI
@@ -246,17 +249,17 @@ Certains facteurs ne s'appliquent pas tels quels à un pipeline batch mono-opér
 | # | Facteur | Application DAMS BI | Statut |
 |---|---------|---------------------|--------|
 | I | **Codebase** | Un seul repo Git (celui-ci), un seul déploiement (VM prod). Pas de multi-repo. | ✅ Déjà en place |
-| II | **Dependencies** | Dépendances dbt déclarées explicitement : version de `dbt-core` figée dans `dbt_project.yml` (`require-dbt-version`), packages externes dans `packages.yml`. Jamais de dépendance implicite (paquet système supposé présent). | ⏳ À faire Sprint 1 |
-| III | **Config** | Aucun identifiant PostgreSQL en dur dans le code. `profiles.yml` (credentials dbt) et tout `.env` restent **hors git** (déjà couvert par `.gitignore` : `.dbt/`, `profiles.yml`, `.env`). Un `.env.example` documente les variables attendues sans valeurs réelles. | ⏳ À faire Sprint 1 |
-| IV | **Backing services** | PostgreSQL (schéma `bi_`) et l'app-DB de Metabase sont des ressources attachées, référencées par variables de connexion (host/port/db/user via env), jamais codées en dur — remplaçables sans changer le code dbt. | ⏳ À faire Sprint 1 |
-| V | **Build, release, run** | `dbt compile`/`dbt build` (build) séparé de `dbt run` planifié par cron (run). Une release = un commit Git + la config de l'environnement au moment du run — pas de modification manuelle en prod hors Git. | ⏳ À faire Sprint 1 |
-| VI | **Processes** | `dbt run` est stateless : tout l'état vit dans PostgreSQL (`bi_`), jamais dans des fichiers locaux au process. Écart assumé : l'app-DB interne de Metabase (SQLite par défaut) est stateful → **mitigation** : volume Docker persistant + backup, migration vers une DB Postgres dédiée à évaluer en V1.5. | ⏳ À faire Sprint 1 · écart documenté |
+| II | **Dependencies** | Dépendances dbt déclarées explicitement : version de `dbt-core` figée dans `dbt_project.yml` (`require-dbt-version`), packages externes dans `packages.yml`. Jamais de dépendance implicite (paquet système supposé présent). | ✅ Fait Sprint 1 (`require-dbt-version: ">=1.12.0,<1.13.0"`, `dbt_utils` dans `packages.yml`) |
+| III | **Config** | Aucun identifiant PostgreSQL en dur dans le code. `profiles.yml` (credentials dbt) et tout `.env` restent **hors git** (déjà couvert par `.gitignore` : `.dbt/`, `profiles.yml`, `.env`). Un `.env.example` documente les variables attendues sans valeurs réelles. | ✅ Fait Sprint 1 (`.env.example` + `.env` gitignoré, `~/.dbt/profiles.yml` via `env_var()`) |
+| IV | **Backing services** | PostgreSQL (schéma `bi_`) et l'app-DB de Metabase sont des ressources attachées, référencées par variables de connexion (host/port/db/user via env), jamais codées en dur — remplaçables sans changer le code dbt. | ✅ Fait pour PostgreSQL (Sprint 1) · ⏳ Metabase Sprint 2 |
+| V | **Build, release, run** | `dbt compile`/`dbt build` (build) séparé de `dbt run` planifié par cron (run). Une release = un commit Git + la config de l'environnement au moment du run — pas de modification manuelle en prod hors Git. | ✅ Fait Sprint 1 (`dbt build` en dev) · ⏳ cron prod Sprint 4 |
+| VI | **Processes** | `dbt run` est stateless : tout l'état vit dans PostgreSQL (`bi_`), jamais dans des fichiers locaux au process. Écart assumé : l'app-DB interne de Metabase (SQLite par défaut) est stateful → **mitigation** : volume Docker persistant + backup, migration vers une DB Postgres dédiée à évaluer en V1.5. | ✅ Fait pour dbt (Sprint 1) · ⏳ Metabase Sprint 2 · écart documenté |
 | VII | **Port binding** | Metabase expose son propre serveur HTTP via port binding (Docker `-p`), sans dépendre d'un serveur web externe. `dbt run` n'est pas un service réseau — c'est un processus batch (couvert par le facteur XII), pas concerné par ce facteur. | N/A pour dbt · ⏳ Metabase à faire Sprint 2 |
 | VIII | **Concurrency** | Un seul process dbt, un seul conteneur Metabase — suffisant au volume MVP (≤ 50M lignes, ADR-001). Scaling horizontal **hors scope MVP**, à revisiter si le volume ou le nombre d'utilisateurs simultanés grossit (V2). | Hors scope MVP (assumé) |
-| IX | **Disposability** | `dbt run` doit être idempotent (ré-exécutable sans corrompre `bi_` en cas d'échec partiel). Conteneur Metabase jetable/redémarrable sans perte de données (données dans le volume, pas dans le conteneur). | ⏳ À faire Sprint 1/2 |
-| X | **Dev/prod parity** | Même moteur PostgreSQL et même version de dbt en dev qu'en prod. Dev local possible sur le dump `input/dams_*.dump` (base d'investigation) avant de toucher au schéma `bi_` de prod. Écart assumé : un seul environnement prod réel (pas de staging séparé) — accepté vu la contrainte 0€. | ⏳ À faire Sprint 1 · écart documenté |
+| IX | **Disposability** | `dbt run` doit être idempotent (ré-exécutable sans corrompre `bi_` en cas d'échec partiel). Conteneur Metabase jetable/redémarrable sans perte de données (données dans le volume, pas dans le conteneur). | ✅ Fait pour dbt (marts en `materialized: table`, ré-exécutable sans erreur) · ⏳ Metabase Sprint 2 |
+| X | **Dev/prod parity** | Même moteur PostgreSQL et même version de dbt en dev qu'en prod. Dev local possible sur le dump `input/dams_*.dump` (base d'investigation) avant de toucher au schéma `bi_` de prod. Écart assumé : un seul environnement prod réel (pas de staging séparé) — accepté vu la contrainte 0€. | ✅ Fait Sprint 1 (dump restauré dans PostgreSQL 17 local, mêmes versions dbt/adapter prévues en prod) · écart staging/prod toujours assumé |
 | XI | **Logs** | Logs de `dbt run` et du cron redirigés en flux (fichier `logs/` + sortie cron), jamais routés/formatés par le code dbt lui-même. Alerte email si échec (ADR-006). | ⏳ À faire Sprint 4 |
-| XII | **Admin processes** | `dbt seed`, `dbt docs generate`, corrections SQL ad-hoc s'exécutent avec le même code et la même config que `dbt run` normal — jamais de script à part avec ses propres credentials. | ⏳ À faire Sprint 1 |
+| XII | **Admin processes** | `dbt seed`, `dbt docs generate`, corrections SQL ad-hoc s'exécutent avec le même code et la même config que `dbt run` normal — jamais de script à part avec ses propres credentials. | ✅ Fait Sprint 1 (`dbt docs generate` exécuté avec le même profil que `dbt build`) |
 
 ### Conséquences pratiques pour le Sprint 1
 - Créer `.env.example` à la racine (variables PostgreSQL attendues, sans valeurs)
