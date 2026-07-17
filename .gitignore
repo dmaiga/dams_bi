@@ -4,6 +4,9 @@ dbt/dbt_packages/
 dbt/logs/
 .dbt/
 profiles.yml
+# Exception : dbt/profiles.yml est versionné (ADR-008) — ne contient aucun secret,
+# credentials exclusivement via env_var().
+!dbt/profiles.yml
 
 # Python
 __pycache__/

@@ -1,6 +1,8 @@
 # Sprint 2 — Dimensions + Dashboards v1 (12–18 juillet 2026)
 
 > ℹ️ **Ajusté après Sprint 1 (17/07/2026).** Les dimensions sont déjà livrées (`dim_agent`, `dim_produit`, `dim_fournisseur`, `dim_temps`) — voir [sprints/SPRINT_1_Fondations.md](SPRINT_1_Fondations.md). **`dim_superviseur` séparée n'existe pas** : un superviseur est un `Agent` avec `type_agent='entrepot'` (confirmé [architecte/REFERENCE_TECHNIQUE_BI.md](../architecte/REFERENCE_TECHNIQUE_BI.md)) — les dashboards filtrent `dim_agent WHERE type_agent='entrepot'`, pas de table séparée à créer. Le jour "Lun 12" ci-dessous est donc libéré pour démarrer Metabase plus tôt.
+>
+> **Préalable ajouté avant le reste du sprint : conteneurisation (ADR-008).** Le projet (Postgres + dbt + scaffold Metabase) est désormais orchestré via `docker-compose.yml` à la racine — restauration du dump `input/*.dump` automatique et unique au premier démarrage du volume Postgres (`docker/postgres/init/01-restore.sh`), profil dbt versionné dans le repo (`dbt/profiles.yml`). Voir `dbt/README.md` pour les commandes. Décision associée : on ne touche pas au PostgreSQL de production (R15 mis à jour dans `chef_projet/RISQUES.md`) — le dump reste la source de données. Docker Desktop Windows s'étant montré instable, le développement se poursuit depuis WSL2 (R16) ; validation du `docker compose up`/`dbt build` en conteneur faite côté utilisateur, hors session agent.
 
 **Objectif** : Metabase connecté + 5 dashboards v1 (requêtes < 2s). *(dimensions déjà faites en Sprint 1)*
 **Jalon Roadmap** : G2 — *Dashboards v1 opérationnels*
@@ -27,7 +29,7 @@ Voir détail complet dans [owner/02_Backlog.md](../owner/02_Backlog.md).
 
 | Jour | Livrable | Owner | Validation |
 |------|----------|-------|------------|
-| Lun 12 | Metabase déployé (Docker), connecté au schéma `bi_` — ⚠ cible à trancher : base locale `dams_dev` (utilisée en Sprint 1, pas d'accès prod PostgreSQL confirmé) ou serveur partagé si disponible d'ici là | Architecte | BI Dev |
+| Lun 12 | Metabase configuré (service déjà scaffoldé dans `docker-compose.yml`, ADR-008), connecté au schéma `bi_` du conteneur `postgres` | Architecte | BI Dev |
 | Mar 13 – Mer 14 | 5 dashboards shells créés | BI Dev | Architecte |
 | Jeu 15 – Ven 16 | 5 dashboards v1 avec visualisations de base (< 2s) | BI Dev | PO + Architecte |
 
