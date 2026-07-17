@@ -33,19 +33,24 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │   detail_distribution → lot_entrepot.prix_achat_unitaire            │
 └─────────────────────────────────────────────────────────────────────┘
 
-         Agent A reçoit l'argent physiquement : 500,000 FCFA
+         Agent A "reçoit" l'argent : ligne Recouvrement générée automatiquement
                              ↓
 ┌─────────────────────────────────────────────────────────────────────┐
-│ JOUR J+2 : Recouvrement Agent → Superviseur                          │
+│ IMMÉDIAT (même transaction que la vente) : Recouvrement Agent →      │
+│ Superviseur                                                          │
 │                                                                      │
-│ Agent A remet 500,000 FCFA à Superviseur X                          │
+│ ⚠ Corrigé : ce n'est PAS une remise physique différée de J+2.       │
+│ La ligne Recouvrement est créée automatiquement, dans la même       │
+│ transaction que la Vente (100% des ventes sont comptant en base) —  │
+│ montant_recouvre = vente.total_vente. Confirmé sur au moins 3       │
+│ chemins de code différents (REFERENCE_TECHNIQUE_BI.md §4.3).        │
 │                                                                      │
 │ Table DAMS : core_recouvrement                                      │
 │ ├─ recouvrement.id = 5001                                           │
 │ ├─ recouvrement.agent_id = Agent_A                                  │
 │ ├─ recouvrement.superviseur_id = Superviseur_X                      │
 │ ├─ recouvrement.montant_recouvre = 500,000                          │
-│ ├─ recouvrement.date_recouvrement = 2026-01-17                      │
+│ ├─ recouvrement.date_recouvrement = date_vente (identique)          │
 │ └─ recouvrement.bonus_accorde = False (CA < seuil)                  │
 └─────────────────────────────────────────────────────────────────────┘
 
@@ -65,10 +70,18 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 │ Superviseur détient : 1,480,000 FCFA (cash physique)                │
 └─────────────────────────────────────────────────────────────────────┘
 
-         Superviseur X → ROT (une fois par semaine)
+         Superviseur X → ROT (action manuelle, cadence variable)
                              ↓
 ┌─────────────────────────────────────────────────────────────────────┐
-│ JOUR J+7 : Remise Superviseur → ROT                                  │
+│ CADENCE MANUELLE (pas de rythme fixe imposé par le code) : Remise    │
+│ Superviseur → ROT                                                    │
+│                                                                      │
+│ ⚠ Corrigé : contrairement au recouvrement agent→superviseur (auto-  │
+│ matique), cette remise est une action manuelle et différée, jamais  │
+│ déclenchée automatiquement par une vente ou un recouvrement. Le     │
+│ garde-fou de non-dépassement du cash disponible existe dans le code │
+│ mais ne lève jamais d'erreur en pratique (voir R13, chef_projet/    │
+│ RISQUES.md).                                                        │
 │                                                                      │
 │ Superviseur X remet son cash à ROT :                                │
 │ 1,480,000 FCFA                                                      │
@@ -95,7 +108,7 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│ JOUR J+7 : ROT Reçoit Cash de Superviseurs                           │
+│ ROT Reçoit Cash de Superviseurs (cadence manuelle, cf. §1)           │
 │                                                                      │
 │ Cash disponible :                                                   │
 │ ├─ Superviseur X : 1,480,000 FCFA                                   │
@@ -107,7 +120,10 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
          ROT utilise l'argent pour dépenses opérationnelles
                              ↓
 ┌─────────────────────────────────────────────────────────────────────┐
-│ JOUR J+8 à J+14 : Dépenses Operationnelles                           │
+│ Dépenses Opérationnelles (pas de fenêtre temporelle imposée) —       │
+│ ⚠ effectue_par référence n'importe quel core_agent, pas restreint   │
+│ au type 'rot' au niveau du modèle — confirmer empiriquement la      │
+│ répartition réelle (REFERENCE_TECHNIQUE_BI.md, risque R10)          │
 │                                                                      │
 │ ROT effectue des dépenses :                                         │
 │                                                                      │
@@ -139,7 +155,9 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
          Cash Restant : 3,480,000 − 450,000 = 3,030,000 FCFA
                              ↓
 ┌─────────────────────────────────────────────────────────────────────┐
-│ JOUR J+15 : Versement Bancaire                                       │
+│ Versement Bancaire (cadence manuelle) — champ actif : effectue_par   │
+│ ⚠ le champ versement.superviseur existe mais est déprécié, jamais   │
+│ écrit par les flux actuels                                          │
 │                                                                      │
 │ ROT verse à la banque : 3,030,000 FCFA                              │
 │                                                                      │
@@ -160,9 +178,11 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 
 ## 3. FLUX SALAIRES & INCENTIVES (Parallèle)
 
+⚠ La cadence mensuelle est une **convention d'usage** (bornes calculées via le calendrier), pas une règle imposée par le code — génération et validation de la paie sont deux actions manuelles distinctes déclenchées depuis l'interface direction, sans planification automatique (cf. REFERENCE_TECHNIQUE_BI.md §4.5). Idem pour la clôture mensuelle du solde superviseur (`ClotureMensuelle`) : commande/vue manuelle, jamais exécutée automatiquement par un cron.
+
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│ CHAQUE MOIS : Calcul Salaires & Incentives                           │
+│ CHAQUE MOIS (par convention) : Calcul Salaires & Incentives          │
 │                                                                      │
 │ === AGENTS TERRAIN (Mamies) ===                                     │
 │                                                                      │
@@ -233,22 +253,22 @@ Document visuel du flux financier complet pour clarifier les sources et transfor
 
 1. CHIFFRE D'AFFAIRES (CA)
    ∑ Toutes les ventes × prix_vente = 10,000,000 FCFA
-   (Source : core.Vente)
+   (Source : core_vente)
 
 2. COÛT D'ACHAT
    ∑ Toutes les ventes × prix_achat = 5,000,000 FCFA
-   (Source : core.Vente, prix_achat_unitaire)
+   (Source : core_lotentrepot.prix_achat_unitaire, via jointure — pas une colonne de core_vente)
 
 3. MARGE BRUTE = CA − Coût Achat
    10,000,000 − 5,000,000 = 5,000,000 FCFA
 
 4. SALAIRES & INCENTIVES
    Agents terrain + gros + superviseurs = 1,200,000 FCFA
-   (Source : core.Salaire)
+   (Source : core_salaire — ⚠ dotation de fonction superviseur non appliquée en pratique, voir R14)
 
 5. DÉPENSES ROT
    Transport, carburant, maintenance, etc. = 400,000 FCFA
-   (Source : core.Depense)
+   (Source : core_depense)
 
 6. RENTABILITÉ NETTE
    Marge Brute − Salaires − Dépenses

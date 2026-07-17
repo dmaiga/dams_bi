@@ -19,23 +19,22 @@ Définitions métier essentielles (pour éviter les confusions)
 
 ### **Superviseur (Entrepôt)**
 - **Définition** : Manager terrain qui encadre les agents, collecte l'argent
+- **Valeur technique réelle** : `Agent.type_agent = 'entrepot'` (pas `'superviseur'` — le champ base de données s'appelle `entrepot`, confirmé par [architecte/REFERENCE_TECHNIQUE_BI.md](../architecte/REFERENCE_TECHNIQUE_BI.md#1-inventaire-des-modèles)). Ce glossaire garde "superviseur" comme terme métier, mais tout code/requête doit filtrer sur `entrepot`.
 - **Rôles** :
-  - Recouvrir ses agents (collecter l'argent qu'ils ont vendu)
+  - Recouvrir ses agents (collecter l'argent qu'ils ont vendu) — **automatique** à chaque vente comptant, pas une action séparée (voir Recouvrement ci-dessous)
   - Distribuer stock aux agents
+  - Saisir le prix de vente à chaque transaction (le prix n'est **pas** pré-décidé par le ROT et communiqué — c'est une saisie manuelle obligatoire du superviseur au moment de la vente)
   - Motiver agents à dépasser 50 kg/jour
-  - Remise son argent au ROT
-- **Rémunération** : Salaire de base + Dotation de fonction + Bonus (kg supervisés)
+  - Remettre son argent au ROT (action **manuelle et différée**, pas automatique)
+- **Rémunération** : Salaire de base + Dotation de fonction + Bonus (kg supervisés) — ⚠️ en pratique, la dotation de fonction n'est jamais appliquée en production (bug `type_agent` confirmé, voir REFERENCE_TECHNIQUE_BI §6.1.4) : le coût réel affiché peut être sous-estimé.
 
 ### **ROT (Responsable Opérations Trésorier)**
-- **Définition** : **PAS une entité**, c'est un **rôle** porté par UN superviseur
-- **Système** : Même personne = 2 comptes (dual login)
-  - Compte 1 : type `superviseur` (recouvrir agents)
-  - Compte 2 : type `rot` (effectuer dépenses, verser banque)
+- **Définition** : Rôle porté par un agent de type `Agent.type_agent = 'rot'` — une catégorie d'agent à part entière dans la base (2 agents `rot` recensés, distincts des 4 agents `entrepot`)
+- **Système "dual login"** : l'hypothèse d'une même personne physique cumulant un compte `entrepot` et un compte `rot` est plausible organisationnellement mais **non confirmée par le code/la base** (aucun champ ne relie les deux comptes) — à vérifier auprès de l'équipe si cette distinction a un impact sur l'attribution des KPI par personne
 - **Rôles** :
-  - Recevoir remises de tous les superviseurs
-  - Effectuer dépenses opérationnelles (transport, carburant, etc.)
-  - Verser à la banque
-  - Se "couvrir lui-même" (recouvrer son compte superviseur)
+  - Recevoir remises de tous les superviseurs (`RecouvrementSuperviseur`, manuel, différé)
+  - Effectuer dépenses opérationnelles (transport, carburant, etc.) via `effectue_par`
+  - Verser à la banque via `VersementBancaire.effectue_par` (le champ `VersementBancaire.superviseur` existe mais n'est plus utilisé)
 - **Rémunération** : Idem superviseur
 
 ### **Direction**
@@ -61,9 +60,8 @@ Définitions métier essentielles (pour éviter les confusions)
 
 ### **Prix de Vente**
 - **Définition** : Ce qu'on demande au client pour vendre
-- **Rôle** : Décidé par ROT (trésorier), communiqué au superviseur, qui le donne à l'agent
+- **Rôle réel** : saisie manuelle **obligatoire** par le superviseur à chaque vente (`VenteForm.prix_vente_unitaire`, sans valeur par défaut) — il n'est pas pré-décidé/communiqué en amont par le ROT ni hérité d'une distribution
 - **Exemple** : Riz = 5,000 FCFA/kg (prix terrain)
-- **Variante** : Agent peut négocier mais superviseur doit approuver
 
 ### **Marge Brute**
 - **Définition** : CA − Coût d'achat = l'argent qu'on garde avant payer aucun coût
@@ -99,6 +97,7 @@ Définitions métier essentielles (pour éviter les confusions)
   - ✅ > 0 = Nous gagnons
   - ❌ < 0 = Nous perdons
   - 🎯 Cible : > 500k/mois
+- ⚠️ **Biais connu** : le coût salarial des superviseurs (`Salaire.salaire_total`) exclut structurellement la dotation de fonction en production (bug applicatif confirmé, voir [architecte/REFERENCE_TECHNIQUE_BI.md §6.1.4](../architecte/REFERENCE_TECHNIQUE_BI.md)) — la rentabilité nette calculée en BI reste fidèle à ce qui est réellement payé/enregistré dans DAMS (source de vérité), mais ce chiffre peut légèrement surestimer la rentabilité réelle tant que ce bug n'est pas corrigé côté DAMS.
 
 ---
 
@@ -106,7 +105,7 @@ Définitions métier essentielles (pour éviter les confusions)
 
 ### **Quantité Vendue (kg)**
 - **Définition** : Poids total vendu (kilogrammes)
-- **Important** : Mesurée en kg, pas en "unités"
+- **Important** : Mesurée en kg, pas en "unités" — mais **jamais directement le champ `quantite`** : pour un produit conditionné (carton/sac, `poids_unitaire_kg` renseigné), `quantite_en_kg = quantite × poids_unitaire_kg` ; pour un produit vendu au kg (vrac), `quantite_en_kg = quantite`. Toute agrégation de volume en BI doit répliquer cette conversion (propriété `Vente.quantite_en_kg`), pas sommer `quantite` brut.
 - **Lien** : Agents objectif = 50 kg/jour
 
 ### **Objectif Agent**
@@ -119,8 +118,9 @@ Définitions métier essentielles (pour éviter les confusions)
 
 ### **Recouvrement**
 - **Définition** : Argent qu'agent remet au superviseur
-- **Flow** : Agent vend → reçoit cash → remet superviseur
+- **Flow réel** : **automatique et instantané** — une ligne `Recouvrement` est créée dans la même transaction que chaque `Vente` comptant (100% des ventes actuellement), pas une remise physique différée de J+2 comme le laisse penser le terme "recouvrement"
 - **Tracé dans** : Table Recouvrement (montant_recouvre, date, superviseur)
+- **À ne pas confondre avec** : la remise **superviseur → ROT** (`RecouvrementSuperviseur`), qui elle reste une action manuelle et différée
 
 ### **Rotation Stock**
 - **Définition** : Vitesse à laquelle on tourne le stock
@@ -256,7 +256,8 @@ Status           : ❌ SOUS OBJECTIF (72% de l'objectif)
 ## ✨ À Retenir
 
 - **Objectif agents = 50 kg/jour** (métrique clé supervision)
-- **ROT = rôle** (pas entité) porté par superviseur (dual login)
+- **ROT = catégorie d'agent à part (`type_agent='rot'`)**, distincte de `entrepot` (superviseur) en base — le lien "même personne, dual login" n'est pas vérifiable dans les données
+- **Superviseur = `type_agent='entrepot'`** dans la base, pas `'superviseur'`
 - **Rentabilité nette** = CA − Coûts achat − Salaires − Dépenses
 - **Marge %** doit rester 45–55% (sweet spot)
 - **Dépenses** doivent rester < 15% du CA

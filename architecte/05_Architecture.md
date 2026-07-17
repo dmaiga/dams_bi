@@ -88,6 +88,13 @@
 │  │    [dérivé : detail_distribution → lot_entrepot]              │
 │  ├─ date_id (fk)       ──→ dim_temps                            │
 │  ├─ quantite                                    [core_vente]    │
+│  ├─ quantite_en_kg      ⚠ PAS quantite brut : si produit         │
+│  │    conditionné (poids_unitaire_kg renseigné sur core_produit)│
+│  │    quantite_en_kg = quantite × poids_unitaire_kg ; sinon     │
+│  │    (vente au kg/vrac) = quantite. Pivot de tout KPI volume   │
+│  │    (objectif 50kg/jour, incentive terrain) — répliquer cette │
+│  │    logique en dbt, ne jamais sommer `quantite` brut pour un  │
+│  │    KPI en kg.                                                │
 │  ├─ prix_achat_unitaire         [dérivé : lot_entrepot]         │
 │  ├─ prix_vente_unitaire                         [core_vente]    │
 │  ├─ marge_unitaire (prix_vente - prix_achat)                    │
@@ -107,10 +114,14 @@
 │  ├─ depense_id (pk)                                             │
 │  ├─ agent_id (fk)      ──→ dim_agent                            │
 │  │    [source réelle : core_depense.effectue_par_id → core_agent│
-│  │     — pas de colonne "rot_id" ; type_agent='rot' à confirmer │
-│  │     empiriquement, exposer type_agent pour filtrage]         │
+│  │     — pas de colonne "rot_id". Confirmé (REFERENCE_TECHNIQUE │
+│  │     _BI.md) : effectue_par_id n'est pas contraint à un type  │
+│  │     — exposer type_agent en BI pour filtrer/valider plutôt   │
+│  │     que de supposer que seul un ROT y écrit]                 │
 │  ├─ date_id (fk)       ──→ dim_temps                            │
-│  ├─ categorie                                                   │
+│  ├─ categorie          ⚠ 21 lignes NULL en base malgré le default│
+│  │    non-NULL du modèle — prévoir un fallback 'INCONNU' + test │
+│  │    dbt en warn, pas en erreur                                │
 │  └─ montant                                                     │
 │                                                                 │
 │  fct_stocks                                                     │
@@ -118,9 +129,15 @@
 │  ├─ produit_id (fk)    ──→ dim_produit                          │
 │  ├─ fournisseur_id (fk)──→ dim_fournisseur                      │
 │  ├─ date_id (fk)       ──→ dim_temps                            │
-│  ├─ quantite_restante                                           │
+│  ├─ quantite_restante  [LotEntrepot.quantite_restante — état    │
+│  │    courant, pas d'historique quotidien natif ; ⚠ ne pas se   │
+│  │    fier au champ stocké DetailDistribution.quantite_vendue   │
+│  │    pour la partie "vendu" — recalculer depuis Vente (comme   │
+│  │    la property quantite_restante_calculee), le champ stocké  │
+│  │    peut être désynchronisé selon le chemin de vente emprunté │
+│  │    (5 chemins de code identifiés, REFERENCE_TECHNIQUE_BI §4)]│
 │  ├─ valeur_stock (quantite × prix_achat_moyen)                  │
-│  └─ jours_en_stock                                              │
+│  └─ jours_en_stock     [snapshot uniquement en S1, cf. sprints/] │
 │                                                                 │
 │  fct_paiements_fournisseur                                      │
 │  ├─ paiement_id (pk)                                            │
@@ -135,8 +152,13 @@
 │                                                                 │
 │  dim_agent                                                      │
 │  ├─ agent_id (pk)                                               │
-│  ├─ nom_complet                                                 │
-│  ├─ type_agent (terrain, gros, superviseur, rot, etc.)          │
+│  ├─ nom_complet         [join core_agent + auth_user requis —   │
+│  │    pas de nom sur core_agent lui-même]                       │
+│  ├─ type_agent : valeurs réelles = direction, rot, entrepot     │
+│  │    (= "superviseur" métier ⚠ pas 'superviseur' en base),     │
+│  │    terrain, agent_gros, agent_polivalent, stagiaire,         │
+│  │    gestionnaire_stock (8 valeurs, confirmées REFERENCE_      │
+│  │    TECHNIQUE_BI.md §3)                                       │
 │  ├─ superviseur_id (fk to dim_agent if applicable)              │
 │  ├─ est_actif                                                   │
 │  └─ date_debut, date_fin                                        │
@@ -358,6 +380,23 @@ dbt run --profiles-dir ~/.dbt --select bi_
 │  └─ Dashboards       │
 └──────────────────────┘
 ```
+
+---
+
+## Champs et tables à exclure / traiter avec prudence
+
+Confirmé par [architecte/REFERENCE_TECHNIQUE_BI.md](REFERENCE_TECHNIQUE_BI.md) (audit code + base réelle) :
+
+**Champs dépréciés — ne jamais utiliser en BI, aucun flux actif ne les alimente** :
+- `VersementBancaire.superviseur` (utiliser `effectue_par`)
+- `Depense.versement` (jamais renseigné à la création)
+
+**Tables vides ou quasi jamais alimentées — à exclure du modèle dbt pour le MVP** :
+`Client`, `Dette`, `PaiementDette`, `JournalModificationDistribution`, `AjustementSolde` (0 ligne dans la base de référence).
+
+**Source de vérité pour le "reste à vendre" d'une distribution** : utiliser un recalcul depuis `Vente` (équivalent à la property `DetailDistribution.quantite_restante_calculee`), pas le champ stocké `quantite_vendue` — ce dernier peut être désynchronisé selon le chemin de vente emprunté (au moins 5 chemins de code identifiés côté DAMS).
+
+**Biais connu sur le coût de paie superviseur** : `RegleSalaire.dotation_fonction` n'est jamais appliquée en production (bug confirmé, `type_agent` mal aligné) — `Salaire.salaire_total` d'un superviseur peut être structurellement sous-évalué. La BI reste fidèle aux montants réellement stockés/payés (source de vérité = DAMS), ce biais n'est pas à corriger côté BI mais à documenter (voir `chef_projet/RISQUES.md` R14).
 
 ---
 
