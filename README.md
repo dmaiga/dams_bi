@@ -33,6 +33,7 @@ Les documents sont rangés par responsabilité. Chaque rôle lit **son** dossier
 - [04_ADR.md](architecte/04_ADR.md) — décisions techniques (PostgreSQL + dbt + Metabase)
 - [05_Architecture.md](architecte/05_Architecture.md) — stack, flux, lineage, schéma en étoile
 - [FLUX_PAIEMENT.md](architecte/FLUX_PAIEMENT.md) — diagrammes du circuit financier
+- [REFERENCE_TECHNIQUE_BI.md](architecte/REFERENCE_TECHNIQUE_BI.md) — référence technique DAMS (modèles, propriétés calculées, workflows réels, écarts) produite par audit de code+base, source de vérité pour la construction dbt
 - [AMELIORATIONS_DAMS.md](architecte/AMELIORATIONS_DAMS.md) — journal des améliorations à apporter à l'ERP DAMS (rempli en continu)
 
 ### 📂 [bi/](bi/) — BI Developer (dashboards + KPI)

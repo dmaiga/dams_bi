@@ -19,8 +19,11 @@
 | **R7** | Dépenses: données manquent catégorisées | 🟡 Moyen | 🟡 Moyen | **MOYEN** | Audit Depense table S1, valider champs | BI Dev | 🟡 WATCH |
 | **R8** | Agents objectif: données jour incomplètes | 🟡 Moyen | 🟢 Faible | **FAIBLE** | Sample agents S1, handle NULLs | BI Dev | 🟢 OK |
 | **R9** | Écart schéma cible vs réel (core.Vente supposé plat) | 🔴 Haut | 🟢 Résolu | **FAIBLE** | Doc corrigée 16/07 depuis input/*.dump avant tout code | Architecte | 🟢 OK |
-| **R10** | fct_depenses : ambiguïté rot_id vs effectue_par_id/type_agent | 🟡 Moyen | 🟡 Moyen | **MOYEN** | Confirmer valeurs type_agent à l'implémentation S1 | BI Dev | 🟡 WATCH |
+| **R10** | fct_depenses : ambiguïté rot_id vs effectue_par_id/type_agent | 🟡 Moyen | 🟢 Résolu | **FAIBLE** | Confirmé par audit REFERENCE_TECHNIQUE_BI.md : `effectue_par_id` sans contrainte de type, exposer `type_agent` en BI | Architecte | 🟢 OK |
 | **R11** | Traçabilité cash intermédiaire non modélisée (Recouvrement/VersementBancaire) | 🟢 Faible | 🟢 Faible | **FAIBLE** | Hors scope MVP, sans impact sur rentabilité nette | PO | 🟢 OK |
+| **R12** | Bug de calcul solde superviseur/clôture en PRODUCTION DAMS (champs dépréciés `Depense.versement__superviseur`/`VersementBancaire.superviseur` jamais alimentés depuis bascule ROT) | 🔴 Haut | 🔴 Confirmé | **HAUT** | Hors scope BI (n'affecte pas CA/marge/salaires/dépenses agrégés) — à signaler séparément pour correction dans DAMS lui-même | Mahamane (DAMS) | 🔴 À TRAITER (hors BI) |
+| **R13** | ≥5 chemins de code créent Vente/Recouvrement/DistributionAgent avec garanties transactionnelles hétérogènes, `quantite_vendue` parfois désynchronisée | 🟡 Moyen | 🟡 Moyen | **MOYEN** | Pour fct_stocks/rotation, recalculer depuis Vente (`quantite_restante_calculee`), pas depuis le champ stocké | BI Dev | 🟡 WATCH |
+| **R14** | `RegleSalaire.dotation_fonction` superviseur jamais appliquée (bug `type_agent='entrepot'` vs `'superviseur'`) → coût paie superviseur structurellement sous-estimé dans `Salaire` | 🟡 Moyen | 🔴 Confirmé | **MOYEN** | KPI-005/009 restent fidèles aux données stockées (source de vérité = DAMS) ; documenter comme biais connu, pas à corriger en BI | PO | 🟡 WATCH |
 
 ---
 

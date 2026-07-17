@@ -20,6 +20,7 @@ dams-bi/
 │   ├── 05_Architecture.md               "Stack + Flux + Lineage"
 │   ├── 06_Modele_Multidimensionnel.drawio    "Schéma en étoile"
 │   ├── FLUX_PAIEMENT.md                 "Diagrammes cash"
+│   ├── REFERENCE_TECHNIQUE_BI.md        "Modèles réels, écarts, source de vérité dbt"
 │   └── README.md                      → "Guide Architecte"
 │
 ├── 📂 bi/                             ← BI Developer (Dashboards + KPI)
